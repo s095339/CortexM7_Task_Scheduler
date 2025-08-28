@@ -29,6 +29,8 @@ void task2_handler(void); //this is task2
 void task3_handler(void); //this is task3
 void task4_handler(void); // this is task4 of the application
 
+/* systick timer*/
+void init_systick_timer(uint32_t tick_hz);
 
 /*stack memory calculations*/
 #define SIZE_TASK_STACK		1024U 				//
@@ -37,20 +39,22 @@ void task4_handler(void); // this is task4 of the application
 #define SIZE_SRAM			((256)*(1024)) 		//256K SRAM
 #define SRAM_END			((SRAM_START)+(SRAM_SIZE))
 
+/*size of stacks */
 #define T1_STACK_START		SRAM_END
 #define T2_STACK_START		((SRAM_END) - (1 * SIZE_TASK_STACK))
 #define T3_STACK_START		((SRAM_END) - (2 * SIZE_TASK_STACK))
 #define T4_STACK_START		((SRAM_END) - (3 * SIZE_TASK_STACK))
 #define SCHED_STACK_START	((SRAM_END) - (4 * SIZE_TASK_STACK))
 
+//
+#define HSI_CLOCK			16000000U
+#define TICK_HZ  			1000
+#define SYSTICK_TIM_CLK		HSI_CLOCK
+
 int main(void)
 {
-    /* Loop forever */
-	uint32_t x = 35;
-	uint32_t y = 27;
-	uint32_t z = 0;
-
-	z = or(x,y);
+	//initialize and enable the systick timer
+	init_systick_timer(TICK_HZ);
 	for(;;);
 }
 
@@ -93,5 +97,38 @@ void task4_handler(void)
 		
 	}
 
+
+}
+
+
+
+/* systick timer*/
+
+void init_systick_timer(uint32_t tick_hz)
+{
+	volatile uint32_t* pSYST_CSR  = (uint32_t*)0xE000E010;
+	volatile uint32_t* pSYST_RVR  = (uint32_t*)0xE000E014;
+	volatile uint32_t* pSYST_CVR  = (uint32_t*)0xE000E018;
+	volatile uint32_t* pSYST_CALIB  = (uint32_t*)0xE000E01C;
+
+
+	uint32_t count_value = (SYSTICK_TIM_CLK/tick_hz) - 1;
+	//Clear the value of SVR
+	*pSYST_RVR &= ~(0x00FFFFFF);
+
+	//load the value in to SVR
+	*pSYST_RVR |= count_value;
+
+	//do dome settings
+	
+	*pSYST_CSR |= 1 << 1; // Enables SysTick exception request
+	
+	//enable systcik
+	*pSYST_CSR |= 1 << 0;
+
+}
+
+void SysTick_Handler(void)
+{
 
 }
