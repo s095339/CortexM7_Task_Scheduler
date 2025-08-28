@@ -140,13 +140,13 @@ void init_tasks_stack(void)
 		*pPSP = 0xFFFFFFFD;
 
 		//initialize R12~R0 to 0 (dummy)
-		for(int j=0; i<13; i++)
+		for(int j=0; j<13; j++)
 		{
 			pPSP--;
 			*pPSP = 0;
 		}
 
-		psp_of_tasks[i] = (uint32_t*)pPSP;
+		psp_of_tasks[i] = (uint32_t)pPSP;
 		
 	}
 }
