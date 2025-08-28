@@ -181,6 +181,16 @@ uint32_t get_psp_value(void)
 {
 	return psp_of_tasks[current_task];
 }
+uint32_t save_psp_value(uint32_t current_psp_addr)
+{
+	psp_of_tasks[current_task] = current_psp_addr;
+}
+void update_next_task(void)
+{
+	//run-robin fashion
+	current_task++;
+	current_task = current_task % MAX_TASKS;
+}
 __attribute__((naked)) void switch_sp_to_psp(void)
 {
 	/*因為要access CONTROL這個special register所以不能是一般的C function call
@@ -204,8 +214,56 @@ __attribute__((naked)) void switch_sp_to_psp(void)
 
 }
 
-void SysTick_Handler(void)
+__attribute__((naked)) void SysTick_Handler(void)
 {
+	/*
+	Save the context of current task
+	1. Get current running task's PSP value
+	2. Using that PSP value store SF2(R4~R11)  (SF1 has already been stored automatically by processor)
+	3. Save the current value of PSP
+
+	Retrieve the context of next task	
+	1. Decide next task to run
+	2. get its past PSP value
+	3. Using that PSP value retrieve SF2(R4~R11)
+	4. Update PSP and exit
+	*/
+
+
+	/*Save the context of current task*/
+
+	//1. Get current running task's PSP value
+	__asm volatile("MRS R0, PSP");
+
+	//2. Using that PSP value store SF2(R4~R11)
+	__asm volatile("STMDB R0!, {R4-R11}");	// STMDB, STMEA Rn{!}, reglist Store Multiple registers, decrement before
+									// ! 代表 Rn裡面存的是個位址 且執行的是store(例如這個STMDB) 或load 的指令 instruction 
+									// 2當執行完之後 Rn裡面的位址會被更新
+									// 這行不能直接用push 這是因為現在這裡是handler 所以是MSP被使用
+	//3. Save the current value of PSP
+	__asm volatile("PUSH {LR}"); //因為下面的call function會把LR給corrupt所以要先把LR給push存起來
+	__asm volatile("BL save_psp_value");
+
+	/*Retrieve the context of next task*/
+
+	//1. Decide next task to run
+	__asm volatile("BL update_next_task");
+
+	//2. get its past PSP value
+	__asm volatile("BL get_psp_value");
+
+	//3. Using that PSP value retrieve SF2(R4~R11)
+	__asm volatile("LDMIA R0!, {R4-R11}");	// LDMIA, LDMFD Rn{!}, reglist Load Multiple registers, increment after
+
+	//4. Update PSP and exit
+	__asm volatile("MSR PSP, R0");
+
+	__asm volatile("POP {LR}");
+	//exception exist
+	__asm volatile("BX LR");
+
+	//The exception exit sequences will take place automatically by the processor and it tries 
+	//to fetch the SF1(the SF1 of the next task because we have already change the PSP)
 
 }
 
