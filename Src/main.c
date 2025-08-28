@@ -79,7 +79,7 @@ void task1_handler(void)
 {
 	while(1)
 	{
-		
+		printf("this is task1\n");
 	}
 
 }
@@ -88,7 +88,7 @@ void task2_handler(void)
 {
 	while(1)
 	{
-		
+		printf("this is task2\n");
 	}
 
 }
@@ -97,7 +97,7 @@ void task3_handler(void)
 {
 	while(1)
 	{
-		
+		printf("this is task3\n");
 	}
 
 }
@@ -107,7 +107,7 @@ void task4_handler(void)
 {
 	while(1)
 	{
-		
+		printf("this is task4\n");
 	}
 
 
@@ -138,6 +138,7 @@ void init_tasks_stack(void)
 
 		pPSP--;
 		*pPSP = 0xFFFFFFFD;
+		//*pPSP = task_handlers[i];
 
 		//initialize R12~R0 to 0 (dummy)
 		for(int j=0; j<13; j++)
@@ -304,7 +305,7 @@ __attribute__ ((naked)) void UsageFault_Handler(void)
 	//here we extracted the value of MSP which happens to be the
 	//base address of the stack frame(thread mode) which got saved during the exception entry
 	//from thread mode to handler mode
-	__asm ("MRS r0,MSP");
+	__asm ("MRS r0,PSP");
 	__asm ("B UsageFault_Handler_c");
 }
 
