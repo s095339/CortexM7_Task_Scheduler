@@ -34,14 +34,16 @@ void task4_handler(void); // this is task4 of the application
 void init_systick_timer(uint32_t tick_hz);
 /* scheduler*/
 __attribute__((naked))void init_scheduler_stack(uint32_t sched_top_of_stack);
+/* tasks */
 void init_tasks_stack(void);
+__attribute__((naked)) void switch_sp_to_psp(void);
 
 /*fault*/
 void enable_processor_faults(void);
 
 uint32_t psp_of_tasks[MAX_TASKS] = {T1_STACK_START, T2_STACK_START, T3_STACK_START, T4_STACK_START};
 uint32_t task_handlers[MAX_TASKS];
-
+uint8_t current_task = 0; //task1 is running
 int main(void)
 {
 	enable_processor_faults();
@@ -57,7 +59,15 @@ int main(void)
 	init_tasks_stack();
 	//initialize and enable the systick timer
 	init_systick_timer(TICK_HZ);
+
+	//start the first task
 	
+	/*before starting the first task,
+	 *the sp must switch from MSP to PSP*/
+
+	switch_sp_to_psp(); 
+	task1_handler();
+
 	for(;;);
 }
 
@@ -164,6 +174,33 @@ void init_systick_timer(uint32_t tick_hz)
 	
 	//enable systcik
 	*pSYST_CSR |= 1 << 0;
+
+}
+
+uint32_t get_psp_value(void)
+{
+	return psp_of_tasks[current_task];
+}
+__attribute__((naked)) void switch_sp_to_psp(void)
+{
+	/*因為要access CONTROL這個special register所以不能是一般的C function call
+	  會是 inline assembly code，所以這邊要用naked
+	*/
+	//1. initialize the PSP with TASK1 stack start address
+
+	//get the value of psp of current_task
+	__asm volatile("PUSH {LR}");// preserce LR which connect back to main()
+	/*因為switch_sp_to_psp從main被call，而下面的BL get_psp_value會把LR給覆蓋掉
+	所以需要把LR先給push進去stack裡面，把回去的位址存起來
+	*/
+	__asm volatile("BL get_psp_value"); //不能用B 因為你還要回來這裡 
+	__asm volatile("MSR PSP, R0");// initialize psp
+	__asm volatile("POP {LR}");//POP bask LR value
+
+	//2. change SP to PSP using CONTROL register
+	__asm volatile("MOV R0, #0X02");
+	__asm volatile("MSR CONTROL, R0");
+	__asm volatile("BX LR");
 
 }
 
