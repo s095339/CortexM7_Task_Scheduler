@@ -36,12 +36,16 @@ void init_systick_timer(uint32_t tick_hz);
 __attribute__((naked))void init_scheduler_stack(uint32_t sched_top_of_stack);
 void init_tasks_stack(void);
 
+/*fault*/
+void enable_processor_faults(void);
 
 uint32_t psp_of_tasks[MAX_TASKS] = {T1_STACK_START, T2_STACK_START, T3_STACK_START, T4_STACK_START};
 uint32_t task_handlers[MAX_TASKS];
 
 int main(void)
 {
+	enable_processor_faults();
+
 	//initialize scheduler stack
 	init_scheduler_stack(SCHED_STACK_START);
 
@@ -166,4 +170,62 @@ void init_systick_timer(uint32_t tick_hz)
 void SysTick_Handler(void)
 {
 
+}
+
+/* fault */
+
+void enable_processor_faults(void)
+{
+	uint32_t *pSHCSR = (uint32_t*)0xE000ED24;
+
+	*pSHCSR |= ( 1 << 16); //mem manage
+	*pSHCSR |= ( 1 << 17); //bus fault
+	*pSHCSR |= ( 1 << 18); //usage fault
+
+}
+
+//fault handler
+void HardFault_Handler(void)
+{
+	printf("Exception : Hardfault\n");
+	while(1);
+}
+
+
+void MemManage_Handler(void)
+{
+	printf("Exception : MemManage\n");
+	while(1);
+}
+
+void BusFault_Handler(void)
+{
+	printf("Exception : BusFault\n");
+	while(1);
+}
+
+__attribute__ ((naked)) void UsageFault_Handler(void)
+{
+	//here we extracted the value of MSP which happens to be the
+	//base address of the stack frame(thread mode) which got saved during the exception entry
+	//from thread mode to handler mode
+	__asm ("MRS r0,MSP");
+	__asm ("B UsageFault_Handler_c");
+}
+
+void UsageFault_Handler_c(uint32_t *pBaseStackFrame)
+{
+	uint16_t *pUFSR = (uint16_t*)0xE000ED2A;
+	printf("Exception : UsageFault\n");
+	printf("UFSR = %lx\n",(*pUFSR) & 0xFFFF);
+	printf("pBaseStackFrame = %p\n",pBaseStackFrame);
+	printf("Value of R0 = %lx\n", pBaseStackFrame[0]);
+	printf("Value of R1 = %lx\n", pBaseStackFrame[1]);
+	printf("Value of R2 = %lx\n", pBaseStackFrame[2]);
+	printf("Value of R3 = %lx\n", pBaseStackFrame[3]);
+	printf("Value of R12 = %lx\n", pBaseStackFrame[4]);
+	printf("Value of LR = %lx\n", pBaseStackFrame[5]);
+	printf("Value of PC = %lx\n", pBaseStackFrame[6]);
+	printf("Value of XPSR = %lx\n", pBaseStackFrame[7]);
+	while(1);
 }
