@@ -31,13 +31,15 @@ void task4_handler(void); // this is task4 of the application
 
 /* systick timer*/
 void init_systick_timer(uint32_t tick_hz);
+/* scheduler*/
+__attribute__((naked))void init_scheduler_stack(uint32_t sched_top_of_stack);
 
 /*stack memory calculations*/
 #define SIZE_TASK_STACK		1024U 				//
 #define SIZE_SCHED_STACK 	1024U 				//stack for scheduler
 #define SRAM_START 			0x20000000U
 #define SIZE_SRAM			((256)*(1024)) 		//256K SRAM
-#define SRAM_END			((SRAM_START)+(SRAM_SIZE))
+#define SRAM_END			((SRAM_START)+(SIZE_SRAM))
 
 /*size of stacks */
 #define T1_STACK_START		SRAM_END
@@ -53,6 +55,7 @@ void init_systick_timer(uint32_t tick_hz);
 
 int main(void)
 {
+	init_scheduler_stack(SCHED_STACK_START);
 	//initialize and enable the systick timer
 	init_systick_timer(TICK_HZ);
 	for(;;);
@@ -100,8 +103,12 @@ void task4_handler(void)
 
 }
 
-
-
+/* scheduler*/
+__attribute__((naked))void init_scheduler_stack(uint32_t sched_top_of_stack)
+{
+	__asm volatile("MSR MSP, %0": :"r"(sched_top_of_stack): ); // MSP =  SCHED_STACK_START
+	__asm volatile("BX LR"); //bx: branch indirect,  BX LR: Return from function call
+}
 /* systick timer*/
 
 void init_systick_timer(uint32_t tick_hz)
