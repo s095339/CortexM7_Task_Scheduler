@@ -94,38 +94,52 @@ void idle_task(void)
 }
 void task1_handler(void)
 {
+	uint32_t prev_tick_count = g_tick_count;
 	while(1)
 	{
-		printf("this is task1\n");
+		task_delay(500);
+		printf("Task1, tick_count_elapsed = %lu\n", g_tick_count - prev_tick_count);
+		prev_tick_count = g_tick_count;
 	}
 
 }
 
 void task2_handler(void)
 {
+	uint32_t prev_tick_count = g_tick_count;
 	while(1)
 	{
-		printf("this is task2\n");
+		task_delay(1000);
+		printf("Task2, tick_count_elapsed = %lu\n", g_tick_count - prev_tick_count);
+		prev_tick_count = g_tick_count;
 	}
 
 }
 
 void task3_handler(void)
 {
+	uint32_t prev_tick_count = g_tick_count;
 	while(1)
 	{
-		printf("this is task3\n");
+		task_delay(2000);
+		printf("Task3, tick_count_elapsed = %lu\n", g_tick_count - prev_tick_count);
+		prev_tick_count = g_tick_count;
 	}
+
 
 }
 
 void task4_handler(void)
 
 {
+	uint32_t prev_tick_count = g_tick_count;
 	while(1)
 	{
-		printf("this is task4\n");
+		task_delay(3000);
+		printf("Task4, tick_count_elapsed = %lu\n", g_tick_count - prev_tick_count);
+		prev_tick_count = g_tick_count;
 	}
+
 
 
 }
