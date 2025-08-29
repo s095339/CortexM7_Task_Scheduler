@@ -283,12 +283,14 @@ void schedule(void)
 }
 void task_delay(uint32_t tick_count)
 {
+	INTERRUPT_DISABLE();
 	if(current_task)//你不能block idle task
 	{
 		user_tasks[current_task].block_count = g_tick_count + tick_count;
 		user_tasks[current_task].current_state = TASK_BLOCKED_STATE;
 		schedule();//當task delay時 這個task就進入block state 並且進入pendSV 找下一個ready 的task近來
 	}
+	INTERRUPT_ENABLE();
 }
 
 
